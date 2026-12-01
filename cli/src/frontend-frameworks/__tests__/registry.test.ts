@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: MIT
 import { execFileSync } from "node:child_process";
 import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { createRequire } from "node:module";
 import { tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
 import { describe, expect, it } from "vitest";
@@ -119,7 +120,12 @@ describe("frontend framework resolution", () => {
 
 describe("generated frontend scaffold lint", () => {
   it("passes biome check with zero errors and warnings across all frameworks", () => {
-    const biomeBin = resolve(__dirname, "../../../node_modules/@biomejs/biome/bin/biome");
+    // Resolve via Node module resolution: bun workspaces may hoist @biomejs/biome to the repo root.
+    const requireFromHere = createRequire(import.meta.url);
+    const biomeBin = join(
+      dirname(requireFromHere.resolve("@biomejs/biome/package.json")),
+      "bin/biome",
+    );
     const scratch = mkdtempSync(join(tmpdir(), "flisk-frontend-lint-"));
     try {
       for (const [id, provider] of Object.entries(FRONTEND_FRAMEWORKS)) {
